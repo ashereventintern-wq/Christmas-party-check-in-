@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Check-In</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif;">
+    <div id="root"></div>
+
+    <script>
+        let checkedIn = JSON.parse(localStorage.getItem('christmasCheckin')) || [];
+        let name = '';
+        let email = '';
+        let loading = false;
+        let submitted = false;
+        let error = '';
+
+        function saveData() {
+            localStorage.setItem('christmasCheckin', JSON.stringify(checkedIn));
+        }
+
+        function render() {
+            const html = `
+            <div style="min-height: 100vh; background: linear-gradient(180deg, #7f1d1d 0%, #166534 50%, #7f1d1d 100%); display: flex; align-items: center; justify-content: center; padding: 1rem;">
+                
+                <div style="width: 100%; max-width: 900px;">
+                    <div style="display: flex; gap: 1rem; flex-direction: ${window.innerWidth < 1024 ? 'column' : 'row'};">
+                        
+                        <!-- Check-in form -->
+                        <div style="flex: 1; background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%); border-radius: 0.5rem; box-shadow: 0 25px 50px rgba(0,0,0,0.25); padding: 2rem; border: 4px solid #fcd34d;">
+                            
+                            <div style="text-align: center; margin-bottom: 1.5rem;">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;">🎄✨🎄</div>
+                                <h1 style="font-size: 2.25rem; font-weight: bold; color: white; margin: 0.5rem 0;">Christmas</h1>
+                                <h2 style="font-size: 1.875rem; font-weight: bold; color: #fcd34d; margin: 0.5rem 0;">Check In</h2>
+                                <div style="margin-top: 1rem; color: #fef3c7; font-size: 0.875rem; font-weight: 600;">Join our festive celebration!</div>
+                            </div>
+
+                            <div style="margin-top: 2rem;">
+                                <!-- Name input -->
+                                <div style="margin-bottom: 1rem;">
+                                    <div style="display: flex; align-items: center; background: white; border-radius: 0.5rem; padding: 0.75rem; box-shadow: 0 10px 15px rgba(0,0,0,0.1);">
+                                        <span style="color: #dc2626; margin-right: 0.75rem; font-size: 1.25rem;">👤</span>
+                                        <input 
+                                            type="text" 
+                                            id="nameInput"
+                                            placeholder="Enter your name"
+                                            style="flex: 1; border: none; outline: none; background: transparent; color: #1f2937; font-size: 1rem;"
+                                        />
+                                    </div>
+                                </div>
+
+                                <!-- Email input -->
+                                <div style="margin-bottom: 1.5rem;">
+                                    <div style="display: flex; align-items: center; background: white; border-radius: 0.5rem; padding: 0.75rem; box-shadow: 0 10px 15px rgba(0,0,0,0.1);">
+                                        <span style="color: #dc2626; margin-right: 0.75rem; font-size: 1.25rem;">✉️</span>
+                                        <input 
+                                            type="email" 
+                                            id="emailInput"
+                                            placeholder="Enter your email"
+                                            style="flex: 1; border: none; outline: none; background: transparent; color: #1f2937; font-size: 1rem;"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div id="errorDiv" style="color: #fecaca; font-size: 0.875rem; margin-bottom: 1rem; text-align: center; display: none;"></div>
+
+                                <button 
+                                    id="submitBtn"
+                                    style="width: 100%; background: linear-gradient(135deg, #fcd34d 0%, #fde047 100%); color: #7f1d1d; font-weight: bold; padding: 0.75rem; border-radius: 0.5rem; border: none; cursor: pointer; font-size: 1rem; box-shadow: 0 10px 15px rgba(0,0,0,0.1);"
+                                    onclick="handleSubmit()"
+                                >
+                                    Check In 🎅
+                                </button>
+                            </div>
+
+                            <div style="margin-top: 1.5rem; text-align: center; color: white; font-size: 0.875rem;">
+                                <p style="margin: 0.5rem 0;">✨ After dinner we're going to see where Santa is ✨</p>
+                                <p style="margin: 0.5rem 0; color: #fef3c7;">See who's celebrating below!</p>
+                            </div>
+
+                            <div style="margin-top: 1.5rem; text-align: center; font-size: 1.875rem;">🎅🤶🎄🤶🎅</div>
+                        </div>
+
+                        <!-- Check-in list -->
+                        <div style="flex: 1; background: linear-gradient(180deg, #16a34a 0%, #15803d 100%); border-radius: 0.5rem; box-shadow: 0 25px 50px rgba(0,0,0,0.25); padding: 2rem; border: 4px solid #fcd34d;">
+                            
+                            <div style="text-align: center; margin-bottom: 1.5rem;">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;">🎉✨🎉</div>
+                                <h2 style="font-size: 1.875rem; font-weight: bold; color: white; margin: 0.5rem 0;">Who's Here</h2>
+                                <p style="color: #fef3c7; font-size: 1.125rem; font-weight: 600; margin: 0.5rem 0;">
+                                    ${checkedIn.length} ${checkedIn.length === 1 ? 'person' : 'people'} checked in
+                                </p>
+                            </div>
+
+                            <div id="listDiv" style="max-height: 24rem; overflow-y: auto;">
+                                ${checkedIn.length === 0 ? `
+                                    <div style="text-align: center; color: white;">
+                                        <p style="font-size: 1.125rem;">No one has checked in yet...</p>
+                                        <p style="font-size: 0.875rem; color: #fef3c7; margin-top: 0.5rem;">Be the first! 🎄</p>
+                                    </div>
+                                ` : `
+                                    <div>
+                                        ${checkedIn.map((person, idx) => `
+                                            <div style="background: rgba(255,255,255,0.2); border-radius: 0.5rem; padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: flex-start; border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(4px);">
+                                                <div style="flex: 1;">
+                                                    <p style="font-weight: bold; color: white; font-size: 1.125rem; margin: 0;">${person.name}</p>
+                                                    <p style="color: #fef3c7; font-size: 0.875rem; margin: 0;">${person.email}</p>
+                                                    <p style="color: #fef3c7; font-size: 0.75rem; margin-top: 0.25rem;">${person.timestamp}</p>
+                                                </div>
+                                                <button 
+                                                    onclick="deleteCheckIn(${idx})"
+                                                    style="margin-left: 0.5rem; padding: 0.25rem 0.75rem; background: #ef4444; color: white; border: none; border-radius: 0.25rem; cursor: pointer; font-size: 0.75rem; font-weight: 600;"
+                                                >
+                                                    Going Home
+                                                </button>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                `}
+                            </div>
+
+                            <div style="margin-top: 1.5rem; text-align: center; font-size: 1.875rem;">🎄🔔🎄</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+
+            document.getElementById('root').innerHTML = html;
+            document.getElementById('nameInput').value = name;
+            document.getElementById('emailInput').value = email;
+            
+            if (error) {
+                document.getElementById('errorDiv').style.display = 'block';
+                document.getElementById('errorDiv').textContent = error;
+            }
+
+            document.getElementById('submitBtn').disabled = loading;
+        }
+
+        function handleSubmit() {
+            name = document.getElementById('nameInput').value;
+            email = document.getElementById('emailInput').value;
+            error = '';
+            loading = true;
+            render();
+
+            if (!name.trim()) {
+                error = 'Please enter your name';
+                loading = false;
+                render();
+                return;
+            }
+
+            if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
+                error = 'Please enter a valid email address';
+                loading = false;
+                render();
+                return;
+            }
+
+            setTimeout(() => {
+                const timestamp = new Date().toLocaleString();
+                checkedIn.unshift({ name: name.trim(), email: email.trim(), timestamp });
+                saveData();
+                
+                submitted = true;
+                name = '';
+                email = '';
+                loading = false;
+                render();
+                
+                setTimeout(() => {
+                    submitted = false;
+                    render();
+                }, 3000);
+            }, 1500);
+        }
+
+        function deleteCheckIn(index) {
+            checkedIn.splice(index, 1);
+            saveData();
+            render();
+        }
+
+        render();
+    </script>
+</body>
+</html>
